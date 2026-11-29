@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readiness Command Center</title>
+<meta name="description" content="Prototype for Prodlytics'26: trust-adjusted impact, early-warning risk radar and funnel-to-scenario prescriber, built on the case dataset.">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{--brand:#1550BF;--brand-2:#0E3A8A;--tint:#EAF1FD;--ink:#1A1A1A;--ink-2:#3D3D3D;--mute:#6B6B6B;--line:#E2E5EA;--bg:#F6F7F9;--card:#FFFFFF;--red:#C62828;--red-t:#FDECEC;--amb:#B26A00;--amb-t:#FFF4E0;--grn:#2E7D32;--grn-t:#E8F5E9;--slack:#4A154B;--wa:#128C7E}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#F1F3F6;--ink-2:#D0D4DA;--mute:#9AA2AD;--line:#2C323B;--bg:#111418;--card:#1A1E24;--tint:#1B2A44;--red-t:#3A1E1E;--amb-t:#3A2C12;--grn-t:#1C3320}}
+:root[data-theme="dark"]{--ink:#F1F3F6;--ink-2:#D0D4DA;--mute:#9AA2AD;--line:#2C323B;--bg:#111418;--card:#1A1E24;--tint:#1B2A44;--red-t:#3A1E1E;--amb-t:#3A2C12;--grn-t:#1C3320}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.45}
+header{background:var(--brand);color:#fff;padding:12px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;position:sticky;top:0;z-index:5}
+header .t{font-weight:700;font-size:16px}
+header .s{opacity:.85;font-size:12px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:transparent;border:1px solid rgba(255,255,255,.45);color:#fff;padding:7px 12px;border-radius:999px;font-size:13px;cursor:pointer}
+nav button.on{background:#fff;color:var(--brand);font-weight:700;border-color:#fff}
+main{max-width:1180px;margin:0 auto;padding:18px 16px 40px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1.25fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+@media (max-width:860px){.g2,.g3,.g4{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{font-size:18px;margin:0 0 4px}h3{font-size:14px;margin:0 0 8px;color:var(--brand)}
+.sub{color:var(--mute);font-size:12.5px;margin:0 0 12px}
+.banner{display:flex;gap:10px;align-items:flex-start;background:var(--amb-t);border:1px solid #F0C36D;border-radius:10px;padding:10px 12px;margin-bottom:14px}
+.banner b{color:var(--amb)}.banner .x{margin-left:auto;cursor:pointer;border:0;background:none;color:var(--mute);font-size:18px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-bottom:10px;flex-wrap:wrap}
+.seg button{border:0;background:var(--card);color:var(--ink-2);padding:7px 12px;font-size:12.5px;cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff;font-weight:600}
+.kpi{padding:12px 14px}.kpi .v{font-size:26px;font-weight:800;color:var(--brand)}.kpi .l{font-size:12px;color:var(--mute)}
+.list{margin:0;padding-left:18px}.list li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);padding:6px 6px;font-size:12px}
+td{border-bottom:1px solid var(--line);padding:7px 6px;vertical-align:middle}
+.tag{display:inline-block;border-radius:999px;padding:2px 8px;font-size:11.5px;font-weight:700}
+.t-red{background:var(--red-t);color:var(--red)}.t-amb{background:var(--amb-t);color:var(--amb)}.t-grn{background:var(--grn-t);color:var(--grn)}
+.reason{display:inline-block;background:var(--tint);color:var(--brand);border-radius:6px;padding:1px 6px;font-size:11px;margin:1px 2px 1px 0}
+.btn{border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:7px;padding:5px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.btn.o{background:transparent;color:var(--brand)}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=range]{width:100%;accent-color:var(--brand)}
+.muted{color:var(--mute);font-size:12px}
+.chartbox{position:relative;height:260px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1A1A1A;color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.modal.on{display:flex}
+.mbox{background:var(--card);border-radius:12px;max-width:560px;width:100%;padding:16px}
+.chan{display:flex;gap:6px;margin-bottom:10px}
+.slack{border:1px solid var(--line);border-left:4px solid var(--red);border-radius:8px;padding:10px 12px;background:var(--card)}
+.slack .hd{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.slack .av{width:28px;height:28px;border-radius:6px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px}
+.wa{background:#E7FFDB;color:#111;border-radius:10px;padding:10px 12px;max-width:420px;box-shadow:0 1px 1px rgba(0,0,0,.1)}
+.wa .wb{display:block;text-align:center;color:#0B7D6E;border-top:1px solid #cfe9c4;padding:7px 0 2px;font-weight:600}
+.foot{margin-top:18px;color:var(--mute);font-size:11.5px}
+.hidden{display:none}
+.drill{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:6px 0}
+.drill .n{font-weight:700}.drill .m{margin-left:auto}
+.pill{display:inline-block;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="t">Readiness Command Center</div><div class="s">Prototype · Prodlytics'26 · data: case sample (170 reps, Apr–Sep 2026)</div></div>
+  <nav id="nav">
+    <button data-v="v1" class="on">1 · Trust-adjusted impact</button>
+    <button data-v="v2">2 · Early-warning radar</button>
+    <button data-v="v3">3 · Drill prescriber</button>
+  </nav>
+</header>
+<main>
+<!-- VIEW 1 -->
+<section id="v1">
+  <div class="banner" id="trustBanner"><span>⚠️</span><div><b>Data trust alerts (4).</b> Before reading any correlation: <span id="trustList"></span></div><button class="x" aria-label="Dismiss" onclick="this.parentElement.style.display='none'">×</button></div>
+  <div class="grid g2">
+    <div class="card">
+      <h2>Does practice go with selling? Raw vs adjusted</h2>
+      <p class="sub">Standardized effect on full conversion (β). Adjusted = controls for lead quality, team, tenure, prior experience, team leader and month. Within‑rep = each rep compared with themselves.</p>
+      <div class="seg" id="segView"><button data-k="0" class="on">Raw correlation</button><button data-k="4">Confounder‑adjusted</button><button data-k="5">Within‑rep</button></div>
+      <div class="chartbox"><canvas id="c1"></canvas></div>
+      <p class="muted" id="c1note"></p>
+    </div>
+    <div class="card">
+      <h3>What the customer should read</h3>
+      <div class="grid g2" style="grid-template-columns:1fr 1fr">
+        <div class="card kpi"><div class="v" id="k1a"></div><div class="l">of the score→conversion link survives controls</div></div>
+        <div class="card kpi"><div class="v" id="k1b"></div><div class="l">survives when a rep is compared with themselves</div></div>
+      </div>
+      <ul class="list" style="margin-top:10px">
+        <li><b>Score identifies who sells</b>; it is weaker proof that raising a score raises sales.</li>
+        <li><b>Session volume alone means little</b>: same-month sessions r = 0.04 with full conversion.</li>
+        <li><b>Breadth matters</b>: each extra scenario tried last month goes with <b id="k1c"></b> pp more full conversion this month.</li>
+      </ul>
+      <h3 style="margin-top:12px">Data health checks running</h3>
+      <table id="trustTbl"><tr><th>Check</th><th>Finding</th><th>Platform action</th></tr></table>
+    </div>
+  </div>
+</section>
+<!-- VIEW 2 -->
+<section id="v2" class="hidden">
+  <div class="grid g4" id="kpis2"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h2>Set the alert threshold</h2>
+      <p class="sub">Readiness Index (RI) = average of onboarding score and Month‑1 platform score; zero Month‑1 sessions = auto‑flag. Tested on 90 hires from Apr–Jul 2026 against “left by Month 3 or bottom‑quartile Month‑3 conversion” (31 of 90).</p>
+      <label class="muted">Flag reps with RI below <b id="thv" style="color:var(--brand);font-size:16px"></b></label>
+      <input type="range" id="th" min="50" max="74" step="2" value="54">
+      <div class="chartbox" style="height:230px"><canvas id="c2"></canvas></div>
+      <p class="muted">Recommended: <span class="tag t-red">RED &lt; 54</span> instant alert to the TL · <span class="tag t-amb">AMBER 54–62</span> weekly digest + auto‑assigned drill (no ping).</p>
+    </div>
+    <div class="card">
+      <h2>August 2026 hires · status on 1 Sep</h2>
+      <p class="sub">Real reps from the dataset (not used to set thresholds). Sorted by risk. <span id="holdout"></span></p>
+      <div style="overflow-x:auto"><table id="repTbl"></table></div>
+    </div>
+  </div>
+</section>
+<!-- VIEW 3 -->
+<section id="v3" class="hidden">
+  <div class="seg" id="segTeam"><button data-t="Closure" class="on">Closure</button><button data-t="Inbound Support">Inbound Support</button><button data-t="Outbound Sales">Outbound Sales</button></div>
+  <div class="grid g3" id="kpis3"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h2>Where practice time goes vs where it pays</h2>
+      <p class="sub">Bars: share of sessions per scenario (Apr–Sep). Line: next‑month full‑conversion lift per extra session (pp), controlling for current conversion, lead quality and tenure.</p>
+      <div class="chartbox"><canvas id="c3"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>Prescribed drills for this team</h2>
+      <p class="sub" id="presc"></p>
+      <div id="drills"></div>
+      <p class="muted" style="margin-top:10px">Lift figures are correlational. The drill prescriber ships with a TL‑cluster randomized test before claims go to the customer.</p>
+    </div>
+  </div>
+</section>
+<p class="foot">All figures computed from PreSales_Intelligence_Dataset.xlsx (synthetic case data). Blank scores = inactive month, never zero. Method notes in the deck appendix.</p>
+</main>
+
+<div class="modal" id="modal"><div class="mbox">
+  <div style="display:flex;align-items:center;margin-bottom:8px"><b>Alert preview</b><button class="btn o" style="margin-left:auto" onclick="closeM()">Close</button></div>
+  <div class="chan"><button class="btn" id="chS" onclick="chan('s')">Slack</button><button class="btn o" id="chW" onclick="chan('w')">WhatsApp</button></div>
+  <div id="mbody"></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" onclick="sendAlert()">Send to TL</button><span class="muted" style="align-self:center">Only RED reps ping a TL instantly; AMBER goes to the weekly digest.</span></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const D = {"reg": {"Avg_Score->Full": [["Raw", 0.583, 0.0, 0.34], ["+ Lead quality", 0.569, 0.0, 0.397], ["+ Team", 0.551, 0.0, 0.556], ["+ Tenure", 0.452, 0.0, 0.629], ["+ Experience, TL, month", 0.362, 0.0, 0.666], ["Within-rep (rep fixed effects)", 0.092, 0.069, 0.807]], "Sessions->Full": [["Raw", 0.035, 0.5057, 0.001], ["+ Lead quality", 0.042, 0.3901, 0.076], ["+ Team", 0.011, 0.7894, 0.256], ["+ Tenure", 0.095, 0.0179, 0.459], ["+ Experience, TL, month", 0.109, 0.0048, 0.585], ["Within-rep (rep fixed effects)", -0.089, 0.0884, 0.807]], "Scenarios_Tried->Full": [["Raw", 0.119, 0.001, 0.014], ["+ Lead quality", 0.123, 0.0004, 0.089], ["+ Team", 0.121, 0.0003, 0.271], ["+ Tenure", 0.153, 0.0, 0.474], ["+ Experience, TL, month", 0.14, 0.0, 0.593], ["Within-rep (rep fixed effects)", 0.009, 0.7414, 0.805]], "Avg_Score->Partial": [["Raw", 0.611, 0.0, 0.373], ["+ Lead quality", 0.597, 0.0, 0.433], ["+ Team", 0.576, 0.0, 0.556], ["+ Tenure", 0.472, 0.0, 0.635], ["+ Experience, TL, month", 0.391, 0.0, 0.675], ["Within-rep (rep fixed effects)", 0.127, 0.0141, 0.806]]}, "sweep": [[50, 8, 8.9, 6, 2, 25, 75.0, 19.4], [52, 11, 12.2, 9, 2, 22, 81.8, 29.0], [54, 12, 13.3, 10, 2, 21, 83.3, 32.3], [56, 14, 15.6, 10, 4, 21, 71.4, 32.3], [58, 19, 21.1, 12, 7, 19, 63.2, 38.7], [60, 28, 31.1, 17, 11, 14, 60.7, 54.8], [62, 32, 35.6, 19, 13, 12, 59.4, 61.3], [64, 42, 46.7, 22, 20, 9, 52.4, 71.0], [66, 51, 56.7, 24, 27, 7, 47.1, 77.4], [68, 54, 60.0, 24, 30, 7, 44.4, 77.4], [70, 64, 71.1, 27, 37, 4, 42.2, 87.1], [72, 70, 77.8, 27, 43, 4, 38.6, 87.1], [74, 75, 83.3, 29, 46, 2, 38.7, 93.5]], "aug": [["REP0116", "Outbound Sales", "TL12", "Hindi", 64.0, 15, 64.5, 1, 64.2, "", 15, 0, 0, 0], ["REP0117", "Outbound Sales", "TL12", "Hinglish", 65.2, 14, 61.0, 3, 63.1, "", 2, 11, 1, 0], ["REP0118", "Inbound Support", "TL09", "Hindi", 55.1, 8, 61.5, 4, 58.3, "", 2, 2, 3, 1], ["REP0119", "Outbound Sales", "TL12", "Kannada", 78.5, 12, 64.3, 4, 71.4, "", 2, 3, 6, 1], ["REP0120", "Inbound Support", "TL03", "Telugu", 68.5, 10, 63.0, 4, 65.8, "", 2, 2, 4, 2], ["REP0121", "Closure", "TL07", "English", 42.7, 12, 74.8, 3, 58.8, "", 3, 0, 1, 8], ["REP0122", "Closure", "TL07", "English", 59.5, 6, 64.2, 3, 61.8, "Sep", 0, 2, 3, 1], ["REP0123", "Inbound Support", "TL09", "Kannada", 69.5, 1, 50.0, 1, 59.8, "", 0, 1, 0, 0], ["REP0124", "Outbound Sales", "TL12", "Hinglish", 45.2, 17, 69.2, 2, 57.2, "Sep", 16, 1, 0, 0], ["REP0125", "Outbound Sales", "TL11", "Hinglish", 63.6, 9, 61.9, 4, 62.8, "", 1, 1, 2, 5], ["REP0126", "Outbound Sales", "TL01", "Hindi", 74.5, 10, 66.9, 3, 70.7, "", 0, 2, 2, 6], ["REP0127", "Outbound Sales", "TL10", "Hindi", 57.0, 21, 81.4, 3, 69.2, "", 3, 8, 10, 0], ["REP0128", "Outbound Sales", "TL11", "Hinglish", 62.0, 17, 71.2, 4, 66.6, "", 5, 6, 3, 3], ["REP0129", "Closure", "TL07", "Hindi", 87.2, 16, 68.4, 3, 77.8, "", 3, 5, 8, 0], ["REP0130", "Inbound Support", "TL03", "English", 56.8, 14, 73.2, 4, 65.0, "", 2, 6, 5, 1], ["REP0131", "Outbound Sales", "TL12", "Hindi", 36.1, 16, 52.5, 4, 44.3, "", 11, 2, 2, 1], ["REP0132", "Inbound Support", "TL09", "Hinglish", 75.4, 11, 79.9, 4, 77.6, "", 1, 6, 1, 3], ["REP0133", "Inbound Support", "TL05", "Hinglish", 71.2, 18, 79.3, 4, 75.2, "", 10, 3, 2, 3], ["REP0134", "Inbound Support", "TL03", "Hindi", 57.1, 15, 57.3, 4, 57.2, "Sep", 2, 2, 8, 3], ["REP0135", "Outbound Sales", "TL02", "Hindi", 83.3, 12, 68.0, 3, 75.6, "", 3, 7, 0, 2], ["REP0136", "Closure", "TL07", "Telugu", 69.9, 9, 57.3, 2, 63.6, "", 4, 5, 0, 0], ["REP0137", "Outbound Sales", "TL12", "Hinglish", 70.3, 14, 80.8, 4, 75.6, "", 3, 4, 1, 6], ["REP0138", "Outbound Sales", "TL10", "English", 62.4, 8, 61.9, 4, 62.2, "", 1, 3, 1, 3], ["REP0139", "Closure", "TL07", "Tamil", 67.5, 6, 44.4, 3, 56.0, "", 2, 3, 1, 0], ["REP0140", "Inbound Support", "TL03", "Hindi", 70.0, 12, 61.7, 3, 65.8, "", 5, 4, 0, 3]], "lift": {"All": {"Skeptical_Buyer": [0.38, 0.0], "Price_Negotiation": [0.56, 0.0], "Finance_EMI_Query": [0.61, 0.0], "Test_Drive_Booking": [0.36, 0.04]}, "Closure": {"Skeptical_Buyer": [0.46, 0.068], "Price_Negotiation": [0.74, 0.056], "Finance_EMI_Query": [1.25, 0.001], "Test_Drive_Booking": [0.74, 0.218]}, "Inbound Support": {"Skeptical_Buyer": [0.39, 0.009], "Price_Negotiation": [0.27, 0.102], "Finance_EMI_Query": [0.73, 0.015], "Test_Drive_Booking": [-0.1, 0.655]}, "Outbound Sales": {"Skeptical_Buyer": [0.19, 0.0], "Price_Negotiation": [0.61, 0.0], "Finance_EMI_Query": [0.34, 0.041], "Test_Drive_Booking": [0.48, 0.005]}}, "mix": {"Closure": {"Skeptical_Buyer": 36.1, "Price_Negotiation": 26.2, "Finance_EMI_Query": 21.1, "Test_Drive_Booking": 16.6}, "Inbound Support": {"Skeptical_Buyer": 38.5, "Price_Negotiation": 27.3, "Finance_EMI_Query": 18.0, "Test_Drive_Booking": 16.2}, "Outbound Sales": {"Skeptical_Buyer": 31.5, "Price_Negotiation": 29.1, "Finance_EMI_Query": 20.5, "Test_Drive_Booking": 18.9}}, "funnel": {"Closure": {"leads": 9476, "calls": 20059, "part": 2574, "full": 2726}, "Inbound Support": {"leads": 38649, "calls": 82320, "part": 6700, "full": 4975}, "Outbound Sales": {"leads": 93558, "calls": 194436, "part": 10517, "full": 7017}}, "lag": {"inact_full": [-8.49, 0.0], "inact_part": [-4.28, 0.0003], "sess_prev": [0.32, 0.0], "tried_prev": [1.48, 0.0], "sess_same": [0.12, 0.1129], "tried_same": [0.34, 0.3152], "raw_change": [6.2, -1.1], "n_inact": 49, "n": 520, "reps_with_inactive": 54, "inactive_rows": 69}, "lang": {"score_gap": [-6.2, 0.0], "conv_gap_pp": [-1.06, 0.429]}, "lead": [4.46, 0.0007], "lq": [46.1, 47.4, 53.9, 60.2], "surv": {"leaver_full": 3.3, "stayer_full": 12.8, "leaver_score": 66.6, "stayer_score": 76.4, "n_leavers": 31}, "trend": [["Tenured", "Apr", 64.543, 0.028, 51.437], ["Tenured", "May", 69.913, 0.072, 50.203], ["Tenured", "Jun", 72.538, 0.106, 52.829], ["Tenured", "Jul", 77.65, 0.171, 57.629], ["Tenured", "Aug", 83.3, 0.243, 54.168], ["Tenured", "Sep", 87.132, 0.291, 47.707]], "ew": {"n": 90, "fail": 31, "churn": 16, "bottomq": 18, "base": 34.4, "auc": {"RI": 0.738, "Onboarding_Score": 0.689, "M1_Avg_Score": 0.724, "M1_Sessions": 0.617, "M1_Scenarios_Tried": 0.574, "Prior_Experience_Years": 0.614}, "means": {"0": {"Onboarding_Score": 66.1, "M1_Avg_Score": 68.7, "M1_Sessions": 12.2, "M1_Scenarios_Tried": 3.1, "RI": 67.5}, "1": {"Onboarding_Score": 59.5, "M1_Avg_Score": 62.9, "M1_Sessions": 9.8, "M1_Scenarios_Tried": 2.6, "RI": 61.8}}, "zero_m1": [6, 5]}, "team": {"Closure": {"Full": 0.263, "Partial": 0.252, "Avg_Lead_Quality": 57.405, "Avg_Score": 76.417, "Sessions": 10.158}, "Inbound Support": {"Full": 0.113, "Partial": 0.157, "Avg_Lead_Quality": 48.055, "Avg_Score": 76.931, "Sessions": 9.647}, "Outbound Sales": {"Full": 0.067, "Partial": 0.102, "Avg_Lead_Quality": 51.296, "Avg_Score": 74.424, "Sessions": 9.33}}};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const SC = ['Skeptical_Buyer','Price_Negotiation','Finance_EMI_Query','Test_Drive_Booking'];
+const SCN = {Skeptical_Buyer:'Skeptical Buyer',Price_Negotiation:'Price Negotiation',Finance_EMI_Query:'Finance / EMI Query',Test_Drive_Booking:'Test‑Drive Booking'};
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),2600)}
+// nav
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));['v1','v2','v3'].forEach(v=>document.getElementById(v).classList.toggle('hidden',v!==b.dataset.v));});
+// ---------- VIEW 1
+const R=D.reg; const metrics=[['Avg_Score->Full','Avg score'],['Scenarios_Tried->Full','Scenarios tried'],['Sessions->Full','Sessions']];
+const raw0=R['Avg_Score->Full'][0][1], adj=R['Avg_Score->Full'][4][1], wr=R['Avg_Score->Full'][5][1];
+document.getElementById('k1a').textContent=Math.round(adj/raw0*100)+'%';
+document.getElementById('k1b').textContent=Math.round(wr/raw0*100)+'%';
+document.getElementById('k1c').textContent='+'+D.lag.tried_prev[0].toFixed(1);
+const trust=[
+ ['Calendar trend','Tenured reps: full conversion '+(D.trend[0][3]*100).toFixed(1)+'% (Apr) → '+(D.trend[5][3]*100).toFixed(1)+'% (Sep) with no change in tenure','Compare within month, never pooled'],
+ ['Lead allocation loop','+10pp conversion this month → +'+D.lead[0]+' lead-quality pts next month','Adjust for lead quality automatically'],
+ ['Language rubric gap','Regional-language reps score '+Math.abs(D.lang.score_gap[0]).toFixed(1)+' pts lower at the same conversion','Blind human audit of scoring rubric'],
+ ['Survivorship','31 leavers converted '+D.surv.leaver_full+'% vs '+D.surv.stayer_full+'% for stayers','Show cohort view incl. leavers']];
+document.getElementById('trustList').innerHTML=trust.map(t=>'<b>'+t[0]+'</b>').join(' · ');
+document.getElementById('trustTbl').innerHTML+=trust.map(t=>`<tr><td><b>${t[0]}</b></td><td>${t[1]}</td><td class="muted">${t[2]}</td></tr>`).join('');
+let c1;
+function draw1(k){
+  const vals=metrics.map(m=>R[m[0]][k][1]); const ps=metrics.map(m=>R[m[0]][k][2]);
+  const cols=vals.map((v,i)=>ps[i]<0.05?css('--brand'):'#A6A6A6');
+  const data={labels:metrics.map(m=>m[1]),datasets:[{data:vals,backgroundColor:cols,borderRadius:4}]};
+  if(c1){c1.data=data;c1.update();} else c1=new Chart(document.getElementById('c1'),{type:'bar',data,options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'β = '+c.raw.toFixed(2)+' (p '+(ps[c.dataIndex]<0.001?'<0.001':'= '+ps[c.dataIndex].toFixed(3))+')'}}},scales:{x:{min:-0.2,max:0.7,ticks:{color:css('--mute')},grid:{color:css('--line')}},y:{ticks:{color:css('--ink-2'),font:{size:13}},grid:{display:false}}}}});
+  c1.options.plugins.tooltip.callbacks.label=c=>'β = '+c.raw.toFixed(2)+' (p '+(ps[c.dataIndex]<0.001?'<0.001':'= '+ps[c.dataIndex].toFixed(3))+')';
+  const lab={0:'Raw: what today’s Sales Correlation chart shows.',4:'After controls the score effect falls from '+raw0.toFixed(2)+' to '+adj.toFixed(2)+'. Grey bars are not significant at 5%.',5:'Within a rep, month-to-month score changes barely move conversion ('+wr.toFixed(2)+', p = 0.07). Causality needs an experiment.'};
+  document.getElementById('c1note').textContent=lab[k];
+}
+document.querySelectorAll('#segView button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#segView button').forEach(x=>x.classList.toggle('on',x===b));draw1(+b.dataset.k)});
+draw1(0);
+// ---------- VIEW 2
+const SW=D.sweep; // [t, flagged, pct, tp, fp, fn, prec, rec]
+let c2;
+function tier(ri){return ri<54?'RED':(ri<62?'AMBER':'GREEN')}
+function kpi(v,l){return `<div class="card kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`}
+function draw2(){
+  const t=+document.getElementById('th').value; document.getElementById('thv').textContent=t;
+  const r=SW.find(x=>x[0]===t);
+  document.getElementById('kpis2').innerHTML=kpi(r[2].toFixed(0)+'%','of new hires flagged ('+r[1]+' of 90): TL alert load')+kpi(r[7].toFixed(0)+'%','of failing hires caught (recall, '+r[3]+' of 31)')+kpi(r[6].toFixed(0)+'%','of alerts are real (precision; base rate 34%)')+kpi(r[4],'false alarms (alert fatigue) · '+r[5]+' missed');
+  const ds=[{label:'Recall',data:SW.map(x=>x[7]),borderColor:css('--brand'),backgroundColor:css('--brand'),tension:.25},{label:'Precision',data:SW.map(x=>x[6]),borderColor:'#E07A00',backgroundColor:'#E07A00',tension:.25},{label:'% flagged',data:SW.map(x=>x[2]),borderColor:'#A6A6A6',backgroundColor:'#A6A6A6',borderDash:[5,4],tension:.25}];
+  const pr=SW.map(x=>x[0]===t?6:2);
+  ds.forEach(d=>{d.pointRadius=pr});
+  if(c2){c2.data.datasets.forEach((d,i)=>d.pointRadius=pr);c2.update();}
+  else c2=new Chart(document.getElementById('c2'),{type:'line',data:{labels:SW.map(x=>x[0]),datasets:ds},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:css('--ink-2'),boxWidth:12}}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%',color:css('--mute')},grid:{color:css('--line')}},x:{title:{display:true,text:'RI cutoff',color:css('--mute')},ticks:{color:css('--mute')},grid:{display:false}}}}});
+  renderReps(t);
+}
+function reasons(r){
+  const o=[]; const [id,team,tl,lang,onb,ses,sc,tried,ri,left,...mix]=r;
+  if(ses===0) o.push('0 sessions in Month 1');
+  if(onb<55) o.push('Onboarding '+onb);
+  if(sc>=0 && sc<60) o.push('M1 score '+sc);
+  if(ses>0 && ses<8) o.push('Only '+ses+' sessions');
+  if(tried<=1) o.push('1 scenario tried');
+  const mx=Math.max(...mix); if(ses>=10 && mx/ses>=0.65) o.push(Math.round(mx/ses*100)+'% on '+SCN[SC[mix.indexOf(mx)]]);
+  if(!o.length) o.push('RI '+ri);
+  return o;
+}
+function bestDrill(team){const L=D.lift[team];return SC.slice().sort((a,b)=>L[b][0]-L[a][0])[0]}
+let cur=null, curCh='s';
+function renderReps(t){
+  const rows=D.aug.slice().sort((a,b)=>a[8]-b[8]);
+  let h='<tr><th>Rep</th><th>Team · TL</th><th>RI</th><th>Tier</th><th>Why</th><th></th></tr>';
+  rows.forEach((r,i)=>{const ti=tier(r[8]);const fl=r[8]<t;
+    h+=`<tr style="${fl?'':'opacity:.55'}"><td><b>${r[0]}</b><div class="muted">${r[3]}</div></td><td>${r[1]}<div class="muted">${r[2]}</div></td><td><b>${r[8].toFixed(1)}</b></td><td><span class="tag ${ti==='RED'?'t-red':ti==='AMBER'?'t-amb':'t-grn'}">${ti}</span>${r[9]?'<div class="muted">left '+r[9]+'</div>':''}</td><td>${reasons(r).map(x=>'<span class="reason">'+x+'</span>').join('')}</td><td>${fl?`<button class="btn" onclick="openM('${r[0]}')">Alert</button> <button class="btn o" onclick="assign('${r[0]}')">Assign drill</button>`:''}</td></tr>`});
+  document.getElementById('repTbl').innerHTML=h;
+  const left=D.aug.filter(r=>r[9]); const caught=left.filter(r=>r[8]<62).length;
+  document.getElementById('holdout').innerHTML=`Holdout check: <b>${caught} of ${left.length}</b> August hires who left in September had RI &lt; 62.`;
+}
+function assign(id){const r=D.aug.find(x=>x[0]===id);toast('✓ 10‑min '+SCN[bestDrill(r[1])]+' drill assigned to '+id+' · due before next shift')}
+function card(r,ch){
+  const ti=tier(r[8]); const why=reasons(r).join(' · '); const dr=SCN[bestDrill(r[1])];
+  const head=(ti==='RED'?'🔴':'🟠')+` ${r[0]} flagged for Month‑2 attrition risk`;
+  if(ch==='s') return `<div class="slack" style="border-left-color:${ti==='RED'?'#C62828':'#E07A00'}"><div class="hd"><div class="av">RC</div><b>Readiness alerts</b><span class="muted">APP · 9:02 AM</span></div><div><b>${head}</b></div><div style="margin:4px 0">${r[1]} · ${r[2]} · Readiness Index <b>${r[8].toFixed(0)}</b> (onboarding ${r[4]}, Month‑1 score ${r[6]<0?'n/a':r[6]})</div><div class="muted" style="margin-bottom:8px">Why: ${why}. Hires below RI 54 failed 5 times in 6 in past cohorts.</div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn" onclick="assign('${r[0]}')">Assign ${dr} drill</button><button class="btn o" onclick="toast('📅 1:1 booked with ${r[0]} for tomorrow 10:00')">Schedule 1:1</button><button class="btn o" onclick="toast('Snoozed 7 days. Feedback logged to recalibrate the threshold')">Not useful</button></div></div>`;
+  return `<div class="wa"><div><b>${head}</b></div><div style="margin:4px 0">Readiness ${r[8].toFixed(0)} (onboarding ${r[4]}, M1 score ${r[6]<0?'n/a':r[6]}). ${why}.</div><div class="muted" style="color:#555">9:02 AM ✓✓</div><span class="wb" onclick="assign('${r[0]}')">↪ Assign ${dr} drill</span><span class="wb" onclick="toast('📅 1:1 booked with ${r[0]}')">↪ Schedule 1:1</span></div>`;
+}
+function openM(id){cur=D.aug.find(x=>x[0]===id);chan('s');document.getElementById('modal').classList.add('on')}
+function chan(c){curCh=c;document.getElementById('chS').className='btn'+(c==='s'?'':' o');document.getElementById('chW').className='btn'+(c==='w'?'':' o');document.getElementById('mbody').innerHTML=card(cur,c)}
+function closeM(){document.getElementById('modal').classList.remove('on')}
+function sendAlert(){closeM();toast((curCh==='s'?'Slack':'WhatsApp')+' alert sent to '+cur[2]+' for '+cur[0])}
+document.getElementById('th').oninput=draw2;
+draw2();
+// ---------- VIEW 3
+let c3;
+function draw3(team){
+  const F=D.funnel[team]; const L=D.lift[team]; const M=D.mix[team];
+  document.getElementById('kpis3').innerHTML=kpi((F.part/F.leads*100).toFixed(1)+'%','partial conversion, pooled leads (e.g. test drive booked)')+kpi((F.full/F.leads*100).toFixed(1)+'%','full conversion, pooled leads (purchase)')+kpi((F.full/(F.full+F.part)*100).toFixed(0)+'%','of engaged leads that complete the purchase');
+  const data={labels:SC.map(s=>SCN[s]),datasets:[{type:'bar',label:'Share of sessions (%)',data:SC.map(s=>M[s]),backgroundColor:'#C9D7F2',yAxisID:'y',order:1},{type:'line',label:'Next-month lift per session (pp)',data:SC.map(s=>L[s][0]),borderColor:css('--brand'),backgroundColor:css('--brand'),pointRadius:5,yAxisID:'y1',order:0}]};
+  if(c3){c3.data=data;c3.update()} else c3=new Chart(document.getElementById('c3'),{data,options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:css('--ink-2'),boxWidth:12}}},scales:{y:{position:'left',min:0,max:45,ticks:{callback:v=>v+'%',color:css('--mute')},grid:{color:css('--line')}},y1:{position:'right',min:-0.2,max:1.4,ticks:{color:css('--mute')},grid:{display:false}},x:{ticks:{color:css('--ink-2')},grid:{display:false}}}}});
+  const ord=SC.slice().sort((a,b)=>L[b][0]-L[a][0]);
+  const top=ord[0];
+  document.getElementById('presc').innerHTML=`${team}: <b>${SCN[top]}</b> pays most per session (+${L[top][0].toFixed(2)} pp next month) but gets only ${M[top]}% of practice time; ${SCN.Skeptical_Buyer} gets ${M.Skeptical_Buyer}%.`;
+  document.getElementById('drills').innerHTML=ord.map((s,i)=>`<div class="drill"><span class="pill">#${i+1}</span><div><div class="n">${SCN[s]}</div><div class="muted">+${L[s][0].toFixed(2)} pp per session (p = ${L[s][1].toFixed(3)}) · ${M[s]}% of sessions today</div></div><button class="btn m ${i?'o':''}" onclick="toast('✓ ${SCN[s]} pack assigned to all ${team} reps below team-median conversion')">Assign to team</button></div>`).join('');
+}
+document.querySelectorAll('#segTeam button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#segTeam button').forEach(x=>x.classList.toggle('on',x===b));draw3(b.dataset.t)});
+draw3('Closure');
+// deep link: #v2 etc.
+const h=location.hash.replace('#',''); if(['v1','v2','v3'].includes(h)) document.querySelector(`#nav button[data-v="${h}"]`).click();
+if(location.search.includes('alert')){document.querySelector('#nav button[data-v="v2"]').click();openM('REP0131')}
+</script>
+</body>
+</html>
